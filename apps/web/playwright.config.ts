@@ -8,6 +8,10 @@ const GPU_ARGS = [
   '--use-webgpu-adapter=swiftshader',
   '--enable-unsafe-swiftshader',
   '--ignore-gpu-blocklist',
+  // Without Vulkan throughout, headless Chromium crashes when it shows a WebGPU canvas.
+  '--enable-features=Vulkan',
+  '--use-vulkan=swiftshader',
+  '--use-angle=swiftshader',
   // A software GPU is slow enough to look hung, and Chromium would restart it.
   '--disable-gpu-watchdog',
 ];
