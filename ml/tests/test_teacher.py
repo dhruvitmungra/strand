@@ -3,6 +3,7 @@ import re
 import time
 from collections import Counter
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -11,14 +12,16 @@ pytest.importorskip("diffusers")
 pytest.importorskip("cv2")
 
 import tiny_klein
+import torch
 from PIL import Image, ImageChops
 from teacher import generate, review
 from teacher.faces import FaceFinder, compare
-from teacher.klein import Source, is_blank
+from teacher import klein
+from teacher.klein import Painter, Source, is_blank
 from teacher.subjects import SKIN, STYLES, photos, portrait_prompts
 
 FACE = Path(__file__).parents[2] / "apps/web/public/demo/face.jpg"
-SIZE = 32
+SIZE = 64
 
 
 def test_photos_are_openly_licensed_and_credited():
@@ -90,6 +93,26 @@ def test_run_makes_every_pair_and_can_resume(tiny, tmp_path):
     assert len(data["samples"]) == people * len(STYLES)
     assert len(data["credits"]) == len(photos())
     assert review.preview(tmp_path).width == 2 * 256
+
+
+@pytest.mark.parametrize("overflows", [False, True])
+def test_older_gpus_use_float16_only_when_it_is_safe(tiny, monkeypatch, overflows):
+    monkeypatch.setattr(klein, "has_native_bfloat16", lambda _: False)
+    # Pretend float16 is the faster format, as it is on a T4.
+    clock = iter([0, 9, 9, 10])
+    monkeypatch.setattr(klein, "time", SimpleNamespace(perf_counter=lambda: next(clock)))
+    painter = Painter(tiny, "cpu", torch.bfloat16)
+    paint = painter.paint
+
+    def spy(*args):
+        image = paint(*args)
+        broken = overflows and painter.dtype == torch.float16
+        return Image.new("RGB", image.size) if broken else image
+
+    monkeypatch.setattr(painter, "paint", spy)
+    embeds = klein.read_prompts(tiny, ["a"], "cpu")["a"]
+    chosen = klein.choose_dtype(painter, embeds, SIZE, print)
+    assert chosen == (torch.bfloat16 if overflows else torch.float16)
 
 
 def test_time_limit_keeps_what_is_done(tiny, tmp_path):

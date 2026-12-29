@@ -158,9 +158,9 @@ def run(
     # A run that is cut short should still hold a fair mix.
     random.Random(0).shuffle(edits)
 
-    log("Reading the prompts")
+    log("Reading the prompts (downloads about 8 GB the first time)")
     embeds = read_prompts(source, [job.prompt for job in portraits + edits], devices[0])
-    log("Loading the image model")
+    log("Loading the image model (another 8 GB)")
     first = Painter(source, devices[0], torch.bfloat16)
     dtype = choose_dtype(first, next(iter(embeds.values())), size, log)
     if dtype != first.dtype:

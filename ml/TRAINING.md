@@ -17,3 +17,19 @@ ZeroGPU (minutes a day, meant for demos).
 1. No payment details are entered on any service.
 2. Every run saves a checkpoint at least every 30 minutes and can resume elsewhere.
 3. Datasets and checkpoints live in one private store that every service can read.
+
+## Phase 1: judging the teacher
+
+[`teacher/phase1.ipynb`](teacher/phase1.ipynb) makes about 200 before/after pairs with FLUX.2 klein 4B
+and packs them into one page for judging by eye. No training starts until most of them look real.
+
+- **People:** 27 openly licensed photos and 73 invented portraits, balanced across six skin tones.
+- **Edits:** a buzz cut and short stubble for each person.
+- **Automatic checks:** how far the face moved, and how much the face, background and styled area
+  changed. The ratings show which limits separate good pairs from bad ones, so later runs can reject
+  failures without a person looking.
+- **Photo rules:** no children, no public figures, no names or identity labels. The repository holds
+  only photo IDs and credits. Notebook output stays private because it includes edited real people.
+
+The notebook installs its own pinned environment. CI runs the whole notebook with a miniature model;
+it does not cover GPU memory, speed or picture quality.

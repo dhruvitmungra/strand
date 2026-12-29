@@ -44,7 +44,7 @@ def free_memory() -> None:
 @torch.inference_mode()
 def read_prompts(source: Source, prompts: Sequence[str], device: str) -> dict[str, torch.Tensor]:
     """Turns each different prompt into numbers the painter understands."""
-    pipe = source.load(transformer=None, vae=None, torch_dtype=torch.bfloat16)
+    pipe = source.load(transformer=None, vae=None, dtype=torch.bfloat16)
     pipe.text_encoder.to(device)
     embeds = {}
     for prompt in dict.fromkeys(prompts):
@@ -62,9 +62,9 @@ class Painter:
         self.device = device
         # The image decoder is small and loses detail in 16 bits, so it stays at 32.
         vae = AutoencoderKLFlux2.from_pretrained(
-            source.model, revision=source.revision, subfolder="vae", torch_dtype=torch.float32
+            source.model, revision=source.revision, subfolder="vae", dtype=torch.float32
         )
-        self._pipe = source.load(text_encoder=None, tokenizer=None, vae=vae, torch_dtype=dtype)
+        self._pipe = source.load(text_encoder=None, tokenizer=None, vae=vae, dtype=dtype)
         self._pipe.vae.to(torch.float32)
         self._pipe.to(device)
         self._pipe.set_progress_bar_config(disable=True)
@@ -103,15 +103,17 @@ def is_blank(image: Image.Image) -> bool:
     return float(np.asarray(image, dtype=np.float32).std()) < 4
 
 
+def has_native_bfloat16(device: str) -> bool:
+    return not device.startswith("cuda") or torch.cuda.get_device_capability(device) >= (8, 0)
+
+
 def choose_dtype(painter: Painter, embeds: torch.Tensor, size: int, log: Log) -> torch.dtype:
     """Picks the fastest number format that still gives a correct picture.
 
     The model was made for bfloat16. Free T4 and P100 cards only emulate that, and
     are faster in float16, which can overflow. So paint the same picture both ways.
     """
-    if not painter.device.startswith("cuda"):
-        return painter.dtype
-    if torch.cuda.get_device_capability(painter.device) >= (8, 0):
+    if has_native_bfloat16(painter.device):
         return torch.bfloat16
 
     results = {}

@@ -31,7 +31,7 @@ jobs:
       - name: Run the notebook itself
         if: ${{ !cancelled() }}
         env:
-          STRAND_TEST_ARGS: --model /tmp/tiny --text-layers 1 --people 29 --size 32
+          STRAND_TEST_ARGS: --model /tmp/tiny --text-layers 1 --people 29 --size 64
           STRAND_OUT: /tmp/out
         run: |
           ln -s "$PWD" /tmp/strand
