@@ -9,7 +9,8 @@ Copying a frame from GPU to CPU and back can cost more than running a small netw
 ## Decision
 
 - Our shaders and ONNX Runtime Web share one WebGPU device. The network reads and writes GPU buffers
-  directly.
+  directly. The runtime creates the device and we borrow it: version 1.31.1 rejects buffers from a
+  device it was given. A one-operation model stays loaded so the device outlives model changes.
 - One exception: MediaPipe's hair mask is read back, at 256×256, because it runs on WebGL.
 - Everything runs on the main thread in phase 0 so each stage can be timed on its own.
 - WebGPU is required. Running this network on the CPU would be too slow to count as live.

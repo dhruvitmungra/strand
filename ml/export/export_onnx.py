@@ -65,6 +65,21 @@ def check_one(path: Path, size: int, reference: nn.Module | None) -> None:
         assert gap < 1e-3, f"ONNX differs from PyTorch by {gap}"
 
 
+def export_anchor(path: Path) -> None:
+    """A one-operation model. The web app keeps it loaded to hold the GPU device."""
+    shape = [1, 1, 8, 8]
+    graph = onnx.helper.make_graph(
+        [onnx.helper.make_node("Relu", ["input"], ["output"])],
+        "anchor",
+        [onnx.helper.make_tensor_value_info("input", onnx.TensorProto.FLOAT, shape)],
+        [onnx.helper.make_tensor_value_info("output", onnx.TensorProto.FLOAT, shape)],
+    )
+    opset = onnx.helper.make_opsetid("", OPSET)
+    model = onnx.helper.make_model(graph, opset_imports=[opset], ir_version=10)
+    onnx.checker.check_model(model)
+    onnx.save(model, str(path))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", type=Path, required=True)
@@ -106,6 +121,7 @@ def main() -> None:
                     f"{params / 1e6:5.2f} M params {macs / 1e9:5.2f} GMACs  {','.join(ops)}"
                 )
 
+    export_anchor(args.out / "anchor.onnx")
     manifest = {"version": "0.0.0-untrained", "trained": False, "models": models}
     (args.out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
 

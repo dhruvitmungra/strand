@@ -65,38 +65,30 @@ export interface GpuContext {
   name: string;
 }
 
-/** One GPU device shared by our shaders and the model, so frames never leave the GPU. */
+/**
+ * One GPU device shared by our shaders and the model, so frames never leave the GPU.
+ *
+ * The runtime only accepts buffers from its own default device, so it creates
+ * the device and we borrow it. A one-operation "anchor" model stays loaded for
+ * the life of the page: the runtime destroys the device with its last model.
+ */
 export async function createGpu(): Promise<GpuContext | null> {
   const adapter = await navigator.gpu
     ?.requestAdapter({ powerPreference: 'high-performance' })
     .catch(() => null);
   if (!adapter) return null;
 
-  const wanted = ['shader-f16', 'subgroups'] as GPUFeatureName[];
-  const { limits } = adapter;
-  const device = await adapter.requestDevice({
-    requiredFeatures: wanted.filter((f) => adapter.features.has(f)),
-    requiredLimits: {
-      maxBufferSize: limits.maxBufferSize,
-      maxStorageBufferBindingSize: limits.maxStorageBufferBindingSize,
-      maxStorageBuffersPerShaderStage: limits.maxStorageBuffersPerShaderStage,
-      maxComputeWorkgroupStorageSize: limits.maxComputeWorkgroupStorageSize,
-      maxComputeInvocationsPerWorkgroup: limits.maxComputeInvocationsPerWorkgroup,
-      maxComputeWorkgroupSizeX: limits.maxComputeWorkgroupSizeX,
-      maxComputeWorkgroupSizeY: limits.maxComputeWorkgroupSizeY,
-      maxComputeWorkgroupSizeZ: limits.maxComputeWorkgroupSizeZ,
-      maxComputeWorkgroupsPerDimension: limits.maxComputeWorkgroupsPerDimension,
-    },
-  });
-
-  const { vendor, architecture, description } = adapter.info;
-  const name = description || [vendor, architecture].filter(Boolean).join(' ') || 'unknown GPU';
-
   ort.env.wasm.wasmPaths = asset('vendor/ort/');
   // GitHub Pages cannot send the headers that multi-threading needs.
   ort.env.wasm.numThreads = 1;
   ort.env.logLevel = 'error';
+  await ort.InferenceSession.create(asset('models/anchor.onnx'), {
+    executionProviders: ['webgpu'],
+  });
+  const device = await ort.env.webgpu.device;
 
+  const { vendor, architecture, description } = adapter.info;
+  const name = description || [vendor, architecture].filter(Boolean).join(' ') || 'unknown GPU';
   return { device, f16: device.features.has('shader-f16'), name };
 }
 
@@ -139,8 +131,7 @@ export class StrandModel {
     capture: boolean,
   ): Promise<StrandModel> {
     const session = await ort.InferenceSession.create(data.slice(0), {
-      // Without `device` the runtime makes its own and cannot see our buffers.
-      executionProviders: [{ name: 'webgpu', device, storageBufferCacheMode: 'simple' }],
+      executionProviders: [{ name: 'webgpu', storageBufferCacheMode: 'simple' }],
       graphOptimizationLevel: 'all',
       enableGraphCapture: capture,
       preferredOutputLocation: 'gpu-buffer',
