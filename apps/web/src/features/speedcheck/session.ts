@@ -25,6 +25,24 @@ const QUICK: Partial<SpeedCheckOptions> = {
   sustainedMs: 500,
 };
 
+/** Stops the screen from locking. Browsers drop the lock whenever the page is hidden. */
+function keepAwake(): () => void {
+  let lock: WakeLockSentinel | null = null;
+  let done = false;
+  const request = async (): Promise<void> => {
+    if (document.visibilityState !== 'visible') return;
+    lock = (await navigator.wakeLock?.request('screen').catch(() => null)) ?? null;
+    if (done) void lock?.release();
+  };
+  document.addEventListener('visibilitychange', request);
+  void request();
+  return () => {
+    done = true;
+    document.removeEventListener('visibilitychange', request);
+    void lock?.release();
+  };
+}
+
 /** Owns the engine, the camera and the frame loop for the whole page. */
 class Session {
   private engine: Engine | null = null;
@@ -92,7 +110,7 @@ class Session {
     const abort = new AbortController();
     this.abort = abort;
     set({ phase: 'checking', progress: null, report: null });
-    const lock = await navigator.wakeLock?.request('screen').catch(() => null);
+    const release = keepAwake();
     try {
       const report = await runSpeedCheck(this.engine, this.source, {
         ...(settings().quick ? QUICK : {}),
@@ -113,7 +131,7 @@ class Session {
         this.play();
       }
     } finally {
-      await lock?.release().catch(() => {});
+      release();
       this.abort = null;
     }
   }

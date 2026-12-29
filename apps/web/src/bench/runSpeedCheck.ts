@@ -63,22 +63,39 @@ async function collect(
 ): Promise<{ times: StageTimes[]; stamps: number[] }> {
   const times: StageTimes[] = [];
   const stamps: number[] = [];
-  let lastFace = performance.now();
-  const started = lastFace;
-  // Always gather a few frames, even on hardware slower than the window.
-  while (performance.now() - started < ms || times.length < 3) {
-    signal.throwIfAborted();
-    await source.next();
-    const frame = await engine.step(source);
-    if (frame?.faceFound) {
-      times.push(frame.times);
-      stamps.push(frame.doneAt);
-      lastFace = frame.doneAt;
-    } else if (performance.now() - lastFace > FACE_TIMEOUT_MS) {
-      throw new NoFaceError();
+  let started = performance.now();
+  let lastFace = started;
+  let interrupted = false;
+  const onVisibility = (): void => {
+    interrupted = true;
+  };
+  document.addEventListener('visibilitychange', onVisibility);
+  try {
+    // Always gather a few frames, even on hardware slower than the window.
+    while (interrupted || performance.now() - started < ms || times.length < 3) {
+      signal.throwIfAborted();
+      await source.next();
+      if (interrupted) {
+        // Browsers pause hidden pages, which would look like a very slow device.
+        interrupted = false;
+        times.length = 0;
+        stamps.length = 0;
+        started = performance.now();
+        lastFace = started;
+      }
+      const frame = await engine.step(source);
+      if (frame?.faceFound) {
+        times.push(frame.times);
+        stamps.push(frame.doneAt);
+        lastFace = frame.doneAt;
+      } else if (performance.now() - lastFace > FACE_TIMEOUT_MS) {
+        throw new NoFaceError();
+      }
     }
+    return { times, stamps };
+  } finally {
+    document.removeEventListener('visibilitychange', onVisibility);
   }
-  return { times, stamps };
 }
 
 export async function runSpeedCheck(
