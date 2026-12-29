@@ -39,6 +39,9 @@ export class UnsupportedError extends Error {
   }
 }
 
+/** Hair shifts little between frames, so its mask is refreshed every other frame. */
+const HAIR_MASK_EVERY = 2;
+
 const HAIR_COLOUR: Rgb = [0.17, 0.12, 0.09];
 
 /** Runs the whole pipeline, one frame at a time. */
@@ -47,6 +50,8 @@ export class Engine {
   private model: StrandModel | null = null;
   private width = 0;
   private height = 0;
+  /** Frames since the hair mask was refreshed. */
+  private hairMaskAge = Number.POSITIVE_INFINITY;
 
   private constructor(
     readonly gpu: GpuContext,
@@ -105,6 +110,7 @@ export class Engine {
 
     if (!face) {
       this.guide.reset();
+      this.hairMaskAge = Number.POSITIVE_INFINITY;
       this.compositor.draw(null, HAIR_COLOUR, this.view);
       const doneAt = await this.settle();
       return {
@@ -122,7 +128,11 @@ export class Engine {
       };
     }
 
-    this.compositor.uploadHair(this.tracker.hairMask(element));
+    this.hairMaskAge += 1;
+    if (this.hairMaskAge >= HAIR_MASK_EVERY) {
+      this.compositor.uploadHair(this.tracker.hairMask(element));
+      this.hairMaskAge = 0;
+    }
     const hairAt = performance.now();
 
     this.guide.render(face.pose, start / 1000);

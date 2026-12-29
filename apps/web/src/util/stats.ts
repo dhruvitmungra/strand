@@ -10,7 +10,8 @@ export function percentile(values: readonly number[], q: number): number {
   return a + (b - a) * (at - lo);
 }
 
-export const median = (values: readonly number[]): number => percentile(values, 0.5);
+export const mean = (values: readonly number[]): number =>
+  values.reduce((sum, v) => sum + v, 0) / values.length;
 
 /** Frames per second from a list of completion timestamps in milliseconds. */
 export function fpsFrom(times: readonly number[]): number {

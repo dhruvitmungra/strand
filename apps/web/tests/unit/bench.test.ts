@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { reportText } from '../../src/bench/report';
 import { chooseBest, type ConfigResult, summarise, verdict } from '../../src/bench/verdict';
 import type { StageTimes } from '../../src/strand/engine';
-import { fpsFrom, median, percentile } from '../../src/util/stats';
+import { fpsFrom, mean, percentile } from '../../src/util/stats';
 
 const times = (total: number): StageTimes => ({
   face: 1, hair: 1, guide: 1, prepare: 1, model: total - 5, draw: 1, total,
@@ -11,8 +11,9 @@ const result = (size: 256 | 384 | 512, fps: number, kind: 'mobile' | 'conv' = 'm
   summarise({ kind, size }, fps, [times(1000 / fps)]);
 
 describe('stats', () => {
-  it('computes percentiles and frame rate', () => {
-    expect(median([3, 1, 2])).toBe(2);
+  it('computes averages, percentiles and frame rate', () => {
+    expect(mean([3, 1, 2])).toBe(2);
+    expect(percentile([3, 1, 2], 0.5)).toBe(2);
     expect(percentile([0, 10], 0.95)).toBeCloseTo(9.5);
     expect(fpsFrom([0, 50, 100])).toBe(20);
     expect(fpsFrom([5])).toBe(0);

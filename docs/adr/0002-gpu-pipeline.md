@@ -15,6 +15,11 @@ Copying a frame from GPU to CPU and back can cost more than running a small netw
 - Everything runs on the main thread in phase 0 so each stage can be timed on its own.
 - WebGPU is required. Running this network on the CPU would be too slow to count as live.
 
+- Hair is found with MediaPipe's small hair model, on every other frame. Measured on an Apple Silicon
+  Mac at 720×960, tracking took about 36 ms of every frame with the larger multi-class model, against
+  5 to 16 ms for our network. The small model took 12 ms instead of 24 ms, and its download is 0.8 MB
+  instead of 16.4 MB. Its mask is slightly softer, which is fine for deciding what to hide.
+
 ## Consequences
 
 - Browsers without WebGPU get a clear message for now. A reduced version showing only the 3D shape

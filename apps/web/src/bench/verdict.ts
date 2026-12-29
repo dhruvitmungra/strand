@@ -1,6 +1,6 @@
 import type { StageTimes } from '../strand/engine';
 import type { ModelKind, ModelSize } from '../strand/model';
-import { median, percentile } from '../util/stats';
+import { mean, percentile } from '../util/stats';
 
 /** Live frame rate Phase 0 needs before any training time is spent. */
 export const TARGET_FPS = 20;
@@ -10,7 +10,7 @@ export interface ConfigResult {
   size: ModelSize;
   /** Frames actually shown per second, limited by the camera. */
   fps: number;
-  /** Typical and slow-case time to process one frame, in milliseconds. */
+  /** Average and slow-case (95th percentile) time to process one frame, in milliseconds. */
   frameMs: number;
   slowFrameMs: number;
   stages: StageTimes;
@@ -30,7 +30,8 @@ export function summarise(
   fps: number,
   times: readonly StageTimes[],
 ): ConfigResult {
-  const pick = (key: keyof StageTimes): number => median(times.map((t) => t[key]));
+  // Averages, because the hair mask runs only on some frames.
+  const pick = (key: keyof StageTimes): number => mean(times.map((t) => t[key]));
   return {
     ...config,
     fps,

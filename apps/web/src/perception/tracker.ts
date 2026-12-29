@@ -58,7 +58,7 @@ export class Tracker {
     const segmenter = await withFallback((delegate) =>
       ImageSegmenter.createFromOptions(files, {
         baseOptions: {
-          modelAssetPath: asset('vendor/models/selfie_multiclass_256x256.tflite'),
+          modelAssetPath: asset('vendor/models/hair_segmenter.tflite'),
           delegate,
         },
         runningMode: 'VIDEO',
