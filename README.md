@@ -31,6 +31,20 @@ device.
 | 3. Blind test | Can people tell? | At least 40% of generated clips are judged real |
 | 4 to 6 | More styles, product features, case study | |
 
+### Phase 0 results so far
+
+Whole pipeline with an untrained network, demo face at 720×960, source capped at about 30 fps.
+Measured on 30 December 2026.
+
+| Device | Network size | Frame rate | Whole frame | Network only | After 45 seconds |
+|---|---|---|---|---|---|
+| Apple Silicon Mac, Chromium 156 | 512×512 | 27.7 fps | 35 ms | 15 ms | 25.9 fps |
+| Same Mac, Chrome 159, busy installing other software | 512×512 | 22.4 fps | 46 ms | 18 ms | 13.9 fps |
+| iPhone | | not measured yet | | | |
+
+The page needs WebGPU, so an iPhone needs iOS 26 or later. CI checks that the page works in
+Chromium with a software GPU. It does not cover real speed or Safari; those are checked by hand.
+
 ## Repository
 
 ```

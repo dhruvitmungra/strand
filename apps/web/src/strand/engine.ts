@@ -36,7 +36,9 @@ export interface FrameResult {
 
 export class UnsupportedError extends Error {
   constructor() {
-    super('This browser does not offer WebGPU, which the live model needs.');
+    super(
+      'This browser does not offer WebGPU, which the live model needs. On an iPhone, update to iOS 26 or later. On a computer, use a current version of Chrome, Edge or Safari.',
+    );
     this.name = 'UnsupportedError';
   }
 }
