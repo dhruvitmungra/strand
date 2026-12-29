@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Strand: judge the haircuts</title>
+<style>
+  :root { color-scheme: dark; --bg: #0b0d0f; --panel: #17191c; --line: #2a2d31; --text: #f2f3f4; --soft: #aeb2b8; --brass: #e6b86a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100dvh; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; padding: 16px 16px max(16px, env(safe-area-inset-bottom)); }
+  header { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
+  h1 { font-size: 20px; margin: 0; text-wrap: balance; }
+  p { margin: 0; }
+  .soft { color: var(--soft); }
+  .count { color: var(--soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  progress { width: 100%; height: 6px; margin: 12px 0; accent-color: var(--brass); }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  figure { margin: 0; }
+  figure img { display: block; width: 100%; max-height: calc(100dvh - 330px); min-height: 160px; object-fit: contain; border-radius: 12px; background: var(--panel); }
+  figcaption { margin-top: 6px; color: var(--soft); font-size: 14px; }
+  .answers { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  button { min-height: 44px; padding: 8px 16px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: inherit; font: inherit; cursor: pointer; }
+  button:hover { border-color: var(--soft); }
+  button:focus-visible, textarea:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+  button.main { background: var(--brass); border-color: var(--brass); color: #17120a; font-weight: 600; }
+  button.chosen { border-color: var(--brass); box-shadow: inset 0 0 0 1px var(--brass); }
+  button:disabled { opacity: .4; cursor: default; }
+  kbd { margin-left: 6px; opacity: .65; font: 12px ui-monospace, monospace; }
+  .group { margin-top: 16px; }
+  .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+  table { border-collapse: collapse; margin: 16px 0; font-variant-numeric: tabular-nums; }
+  th, td { padding: 8px 20px 8px 0; text-align: left; border-bottom: 1px solid var(--line); }
+  textarea { width: 100%; height: 160px; margin-top: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--soft); font: 12px/1.5 ui-monospace, monospace; }
+  details { margin-top: 24px; font-size: 14px; color: var(--soft); }
+  details a { color: inherit; }
+  [hidden] { display: none !important; }
+  @media (max-width: 640px) { kbd { display: none; } figure img { max-height: none; } }
+</style>
+</head>
+<body>
+<main>
+  <section id="judge">
+    <header>
+      <h1 id="question"></h1>
+      <p class="count" id="count" role="status"></p>
+    </header>
+    <progress id="bar" aria-label="Pairs judged"></progress>
+    <div class="pair">
+      <figure><img id="before" alt="Before"><figcaption>Before</figcaption></figure>
+      <figure><img id="after" alt="After"><figcaption id="style"></figcaption></figure>
+    </div>
+    <div class="group"><div class="answers" id="yes"></div></div>
+    <div class="group"><p class="soft">No, because</p><div class="answers" id="no"></div></div>
+    <div class="foot">
+      <button id="back">Back</button>
+      <div class="answers" style="margin:0"><button id="skip"></button><button id="finish">Finish early</button></div>
+    </div>
+  </section>
+  <section id="done" hidden>
+    <h1 tabindex="-1" id="doneTitle">Your ratings</h1>
+    <table><thead><tr><th>Style</th><th>People</th><th>Look real</th></tr></thead><tbody id="summary"></tbody></table>
+    <div class="answers"><button class="main" id="copy">Copy results</button><button id="resume">Keep judging</button></div>
+    <p class="soft" id="copied" role="status" style="margin-top:12px"></p>
+    <textarea id="text" readonly aria-label="Results to paste"></textarea>
+    <details><summary>Photo credits</summary><ul id="credits"></ul></details>
+  </section>
+</main>
+<script id="data" type="application/json">/*DATA*/</script>
+<script>
+const data = JSON.parse(document.getElementById('data').textContent);
+const $ = (id) => document.getElementById(id);
+const REASONS = [
+  ['hair', 'Hair looks fake'],
+  ['style', 'Wrong style'],
+  ['old', 'Old hair still shows'],
+  ['face', 'Face changed'],
+  ['other', 'Something else changed'],
+];
+const key = `strand-review-${data.run}`;
+let answers = {};
+try { answers = JSON.parse(localStorage.getItem(key)) ?? {}; } catch { /* Ratings then last until the page closes. */ }
+const total = data.samples.length;
+const nextOpen = () => { const i = data.samples.findIndex((s) => !answers[s.id]); return i < 0 ? total : i; };
+let at = nextOpen();
+
+function answer(code) {
+  if (at >= total) return;
+  answers[data.samples[at].id] = code;
+  try { localStorage.setItem(key, JSON.stringify(answers)); } catch { /* As above. */ }
+  at += 1;
+  show();
+}
+
+function addButton(parent, code, label, shortcut, main) {
+  const b = document.createElement('button');
+  b.dataset.code = code;
+  b.append(label);
+  const k = document.createElement('kbd');
+  k.textContent = shortcut;
+  b.append(k);
+  if (main) b.className = 'main';
+  b.onclick = () => answer(code);
+  parent.append(b);
+}
+addButton($('yes'), 'real', 'Yes, looks real', '1', true);
+REASONS.forEach(([code, label], i) => addButton($('no'), code, label, String(i + 2)));
+$('skip').textContent = 'Leave out: child or famous person';
+$('skip').dataset.code = 'skip';
+$('skip').onclick = () => answer('skip');
+
+function show() {
+  const over = at >= total;
+  $('judge').hidden = over;
+  $('done').hidden = !over;
+  if (over) return finish();
+  const s = data.samples[at];
+  $('question').textContent = `Could the second picture be a real photo of the same man with ${data.styles[s.style].toLowerCase()}?`.replace('with buzz', 'with a buzz');
+  $('count').textContent = `${Object.keys(answers).length} of ${total} judged`;
+  $('bar').max = total;
+  $('bar').value = Object.keys(answers).length;
+  $('before').src = data.before[s.who];
+  $('after').src = s.after;
+  $('style').textContent = `After: ${data.styles[s.style]}`;
+  $('back').disabled = at === 0;
+  for (const b of document.querySelectorAll('[data-code]')) b.classList.toggle('chosen', answers[s.id] === b.dataset.code);
+}
+
+function rows() {
+  const out = [];
+  for (const [style, name] of Object.entries(data.styles)) {
+    for (const [people, real] of [['Real photos', true], ['Invented', false]]) {
+      const judged = data.samples.filter((s) => s.style === style && (s.who in data.credits) === real && answers[s.id] && answers[s.id] !== 'skip');
+      if (judged.length) out.push([name, people, judged.filter((s) => answers[s.id] === 'real').length, judged.length]);
+    }
+  }
+  return out;
+}
+
+function finish() {
+  $('summary').replaceChildren(...rows().map(([name, people, good, all]) => {
+    const tr = document.createElement('tr');
+    for (const v of [name, people, `${good} of ${all} (${Math.round((100 * good) / all)}%)`]) {
+      const td = document.createElement('td');
+      td.textContent = v;
+      tr.append(td);
+    }
+    return tr;
+  }));
+  $('text').value = [
+    'Strand phase 1 ratings',
+    data.about,
+    ...rows().map(([name, people, good, all]) => `${name}, ${people.toLowerCase()}: ${good} of ${all}`),
+    'id | rating | drift face background style',
+    ...data.samples.filter((s) => answers[s.id]).map((s) => `${s.id} | ${answers[s.id]} | ${s.checks.map((v) => v ?? '-').join(' ')}`),
+  ].join('\n');
+  $('resume').hidden = nextOpen() >= total;
+  $('doneTitle').focus();
+}
+
+$('back').onclick = () => { at -= 1; show(); };
+$('finish').onclick = () => { at = total; show(); };
+$('resume').onclick = () => { at = nextOpen(); $('copied').textContent = ''; show(); };
+$('copy').onclick = async () => {
+  let ok = true;
+  try { await navigator.clipboard.writeText($('text').value); }
+  catch { $('text').select(); ok = document.execCommand('copy'); }
+  $('copied').textContent = ok ? 'Copied. Paste it into the chat with Claude.' : 'Select the text below and copy it.';
+};
+addEventListener('keydown', (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey || at >= total) return;
+  if (e.key === '1') answer('real');
+  else if (e.key >= '2' && e.key <= '6') answer(REASONS[Number(e.key) - 2][0]);
+  else if (e.key === 'ArrowLeft' && at > 0) $('back').onclick();
+});
+$('credits').replaceChildren(...Object.values(data.credits).map((c) => {
+  const li = document.createElement('li');
+  const link = (href, text) => { const a = document.createElement('a'); a.href = href; a.rel = 'noreferrer'; a.textContent = text; return a; };
+  li.append(`${c.author}, `, link(c.source, 'original photo'), ', ', link(c.licence, 'CC BY 2.0'), ', cropped and edited');
+  return li;
+}));
+show();
+</script>
+</body>
+</html>
