@@ -1,7 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { fakeCameraFile, watch } from './helpers';
-
-const QUICK = '?size=256&quick=1';
+import { QUICK, watch } from './helpers';
 
 test('demo mode finds the face, runs the check and stays on its own origin', async ({
   page,
@@ -55,50 +53,4 @@ test('says so when the browser has no WebGPU', async ({ page }) => {
   await page.goto('./');
   await page.getByRole('button', { name: 'Watch the demo face' }).click();
   await expect(page.getByRole('alert')).toContainText('WebGPU');
-});
-
-test.describe('with a camera', () => {
-  test.use({
-    permissions: ['camera'],
-    launchOptions: async ({ launchOptions }, use) => {
-      await use({
-        ...launchOptions,
-        args: [
-          ...(launchOptions.args ?? []),
-          '--use-fake-device-for-media-stream',
-          `--use-file-for-fake-video-capture=${fakeCameraFile()}`,
-        ],
-      });
-    },
-  });
-
-  test('tracks a face, flips and turns the camera off', async ({ page }) => {
-    const seen = watch(page);
-    await page.addInitScript(() => {
-      const tracks: MediaStreamTrack[] = [];
-      Object.assign(window, { tracks });
-      const open = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
-      navigator.mediaDevices.getUserMedia = async (c) => {
-        const stream = await open(c);
-        tracks.push(...stream.getTracks());
-        return stream;
-      };
-    });
-    const states = (): Promise<string[]> =>
-      page.evaluate(() =>
-        (window as unknown as { tracks: MediaStreamTrack[] }).tracks.map((t) => t.readyState),
-      );
-
-    await page.goto(`./${QUICK}`);
-    await page.getByRole('button', { name: 'Use my camera' }).click();
-    await expect(page.getByText('Face found')).toBeAttached();
-
-    await page.getByRole('button', { name: 'Flip camera' }).click();
-    await expect.poll(states).toEqual(['ended', 'live']);
-
-    await page.getByRole('button', { name: 'Stop' }).click();
-    await expect(page.getByRole('button', { name: 'Use my camera' })).toBeVisible();
-    expect(await states()).toEqual(['ended', 'ended']);
-    expect(seen.errors).toEqual([]);
-  });
 });

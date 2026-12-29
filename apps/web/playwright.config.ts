@@ -1,6 +1,14 @@
 import { defineConfig } from '@playwright/test';
+import { CAMERA_FILE } from './tests/e2e/camera-file';
 
 const base = process.env.BASE_PATH ?? '/';
+
+const GPU_ARGS = [
+  '--enable-unsafe-webgpu',
+  '--use-webgpu-adapter=swiftshader',
+  '--enable-unsafe-swiftshader',
+  '--ignore-gpu-blocklist',
+];
 
 export default defineConfig({
   testDir: 'tests/e2e',
@@ -16,15 +24,29 @@ export default defineConfig({
     trace: 'retain-on-failure',
     // Full Chromium: the slim headless build has no WebGPU.
     channel: 'chromium',
-    launchOptions: {
-      args: [
-        '--enable-unsafe-webgpu',
-        '--use-webgpu-adapter=swiftshader',
-        '--enable-unsafe-swiftshader',
-        '--ignore-gpu-blocklist',
-      ],
-    },
   },
+  globalSetup: './tests/e2e/camera-file.ts',
+  projects: [
+    {
+      name: 'demo',
+      testMatch: 'demo.spec.ts',
+      use: { launchOptions: { args: GPU_ARGS } },
+    },
+    {
+      name: 'camera',
+      testMatch: 'camera.spec.ts',
+      use: {
+        permissions: ['camera'],
+        launchOptions: {
+          args: [
+            ...GPU_ARGS,
+            '--use-fake-device-for-media-stream',
+            `--use-file-for-fake-video-capture=${CAMERA_FILE}`,
+          ],
+        },
+      },
+    },
+  ],
   webServer: {
     command: 'npm run preview',
     url: `http://localhost:4173${base}`,

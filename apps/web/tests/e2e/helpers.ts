@@ -1,16 +1,7 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 
-/** Chromium can play a file as the camera. MJPEG is just JPEGs in a row. */
-export function fakeCameraFile(): string {
-  const face = readFileSync(join(import.meta.dirname, '../../public/demo/face.jpg'));
-  const dir = join(import.meta.dirname, '../../test-results-assets');
-  mkdirSync(dir, { recursive: true });
-  const path = join(dir, 'camera.mjpeg');
-  writeFileSync(path, Buffer.concat(Array.from({ length: 30 }, () => face)));
-  return path;
-}
+/** Smallest network and shortest run: CI has no real GPU. */
+export const QUICK = '?size=256&quick=1';
 
 /** Collects console errors and every request the page makes. */
 export function watch(page: Page): { errors: string[]; requests: string[] } {
