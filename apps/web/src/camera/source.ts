@@ -113,18 +113,19 @@ export async function openDemo(): Promise<FrameSource> {
   const ctx = canvas.getContext('2d', { alpha: false });
   if (!ctx) throw new Error('2D canvas is unavailable');
 
-  const cover = Math.max(canvas.width / image.width, canvas.height / image.height) * 1.14;
+  const cover = Math.max(canvas.width / image.width, canvas.height / image.height) * 1.08;
   let last = 0;
 
   const draw = (now: number): void => {
     const t = now / 1000;
-    const scale = cover * (1 + 0.04 * Math.sin(t * 0.7));
+    // Small enough that the picture's edges and the top of the hair stay put.
+    const scale = cover * (1.02 + 0.02 * Math.sin(t * 0.7));
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.translate(
-      canvas.width / 2 + 22 * Math.sin(t * 0.9),
-      canvas.height / 2 + 14 * Math.sin(t * 1.3),
+      canvas.width / 2 + 45 * Math.sin(t * 0.9),
+      canvas.height / 2 + 16 + 8 * Math.sin(t * 1.3),
     );
-    ctx.rotate(0.05 * Math.sin(t * 0.8));
+    ctx.rotate(0.03 * Math.sin(t * 0.8));
     ctx.scale(scale, scale);
     ctx.drawImage(image, -image.width / 2, -image.height / 2);
   };
