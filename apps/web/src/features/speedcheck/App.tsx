@@ -105,9 +105,15 @@ export function App() {
         </div>
       )}
 
+      {s.phase === 'live' && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-ink-950/90 to-transparent"
+        />
+      )}
       <div className="absolute inset-x-0 bottom-0 mx-auto max-w-lg sm:bottom-4">
         {s.phase === 'live' && (
-          <div className="bg-gradient-to-t from-ink-950/90 to-transparent px-4 pt-10 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <div className="px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
             <fieldset className="flex flex-wrap justify-center gap-2">
               <legend className="sr-only">Layers to show</legend>
               {LAYERS.map(({ key, label }) => (

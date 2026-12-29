@@ -8,7 +8,8 @@ export function watch(page: Page): { errors: string[]; requests: string[] } {
   const errors: string[] = [];
   const requests: string[] = [];
   page.on('console', (m) => {
-    if (m.type() === 'error') errors.push(m.text());
+    // MediaPipe writes its start-up notes to the error channel.
+    if (m.type() === 'error' && !m.text().startsWith('INFO:')) errors.push(m.text());
   });
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('request', (r) => requests.push(r.url()));

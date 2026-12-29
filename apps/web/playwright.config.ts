@@ -8,16 +8,18 @@ const GPU_ARGS = [
   '--use-webgpu-adapter=swiftshader',
   '--enable-unsafe-swiftshader',
   '--ignore-gpu-blocklist',
+  // A software GPU is slow enough to look hung, and Chromium would restart it.
+  '--disable-gpu-watchdog',
 ];
 
 export default defineConfig({
   testDir: 'tests/e2e',
   // Software rendering in CI is slow, and one browser at a time keeps it steady.
-  timeout: 240_000,
-  expect: { timeout: 120_000 },
+  timeout: 480_000,
+  expect: { timeout: 180_000 },
   workers: 1,
   forbidOnly: Boolean(process.env.CI),
-  reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
+  reporter: 'list',
   use: {
     baseURL: `http://localhost:4173${base}`,
     viewport: { width: 393, height: 852 },
@@ -30,6 +32,11 @@ export default defineConfig({
     {
       name: 'demo',
       testMatch: 'demo.spec.ts',
+      use: { launchOptions: { args: GPU_ARGS } },
+    },
+    {
+      name: 'errors',
+      testMatch: 'errors.spec.ts',
       use: { launchOptions: { args: GPU_ARGS } },
     },
     {

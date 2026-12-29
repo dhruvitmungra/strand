@@ -100,7 +100,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [demo, camera]
+        suite: [demo, camera, errors]
     defaults:
       run:
         working-directory: apps/web
@@ -122,9 +122,7 @@ jobs:
         if: ${{ !cancelled() }}
         with:
           name: browser-tests-${{ matrix.suite }}
-          path: |
-            apps/web/test-results
-            apps/web/playwright-report
+          path: apps/web/test-results
           retention-days: 7
 
   deploy:
