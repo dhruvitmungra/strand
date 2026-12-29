@@ -1,0 +1,13 @@
+node_modules/
+dist/
+apps/web/public/vendor/
+apps/web/public/models/
+apps/web/test-results/
+apps/web/test-results-assets/
+apps/web/playwright-report/
+models/
+faces/
+__pycache__/
+.pytest_cache/
+*.log
+.DS_Store

@@ -1,0 +1,7 @@
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.16.0
+diffusers==0.44.0
+transformers==5.27.1
+accelerate==1.16.0
+safetensors==0.8.0
+pillow==13.0.0

@@ -1,0 +1,38 @@
+name: Generate demo faces
+
+# Makes synthetic portraits to choose from. The chosen one is committed to
+# apps/web/public/demo/face.jpg by hand.
+on:
+  workflow_dispatch:
+    inputs:
+      count:
+        description: How many portraits to make
+        default: '6'
+      first_seed:
+        description: Seed of the first portrait
+        default: '1'
+
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: ml/demo_face/requirements.txt
+      - run: pip install -r ml/demo_face/requirements.txt
+      - run: python ml/demo_face/generate.py --out faces --count "$COUNT" --first-seed "$FIRST_SEED"
+        env:
+          COUNT: ${{ inputs.count }}
+          FIRST_SEED: ${{ inputs.first_seed }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: faces
+          path: faces
+          retention-days: 7
