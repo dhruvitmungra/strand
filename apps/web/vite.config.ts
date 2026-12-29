@@ -2,6 +2,7 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defaultClientConditions, type Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
+import { noTelemetry } from './scripts/no-telemetry';
 
 // GitHub Pages serves the site from /<repo>/; everything else serves from root.
 const base = process.env.BASE_PATH ?? '/';
@@ -37,7 +38,7 @@ const csp: Plugin = {
 
 export default defineConfig({
   base,
-  plugins: [react(), tailwindcss(), csp],
+  plugins: [noTelemetry(), react(), tailwindcss(), csp],
   define: { __COMMIT__: JSON.stringify((process.env.GITHUB_SHA ?? 'local').slice(0, 7)) },
   resolve: {
     // Load the GPU runtime's .wasm from our own origin instead of inlining it.

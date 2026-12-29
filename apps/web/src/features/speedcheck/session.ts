@@ -40,7 +40,7 @@ class Session {
       // Ask for the camera first, while the tap still counts as permission.
       this.source = mode === 'demo' ? await openDemo() : await openCamera(facing);
       set({ mirrored: this.source.mirrored });
-      this.engine ??= await Engine.create(canvas);
+      this.engine ??= await this.createEngine(canvas);
       const { kind, size } = settings();
       const model = await this.engine.useModel(kind, size);
       set({ phase: 'live', modelLabel: `${model.entry.kind} ${model.entry.size}` });
@@ -48,6 +48,17 @@ class Session {
     } catch (error) {
       this.fail(error);
     }
+  }
+
+  private async createEngine(canvas: HTMLCanvasElement): Promise<Engine> {
+    const engine = await Engine.create(canvas);
+    // Phones reset the GPU when memory runs low, and nothing on it survives.
+    void engine.gpu.device.lost.then(() => {
+      this.fail(
+        new Error('The graphics chip was reset, often because memory ran low. Reload the page.'),
+      );
+    });
+    return engine;
   }
 
   async flip(): Promise<void> {
@@ -87,10 +98,11 @@ class Session {
       });
       this.play();
     } catch (error) {
-      if (abort.signal.aborted) {
+      if (!abort.signal.aborted) this.fail(error);
+      else if (this.source) {
         set({ phase: 'live' });
         this.play();
-      } else this.fail(error);
+      }
     } finally {
       await lock?.release().catch(() => {});
       this.abort = null;
@@ -148,8 +160,11 @@ class Session {
   }
 
   private fail(error: unknown): void {
+    // Keep the first message: one failure often sets off others.
+    if (getState().phase === 'error') return;
     console.error(error);
     this.running = false;
+    this.abort?.abort();
     this.source?.stop();
     this.source = null;
     getState().set({

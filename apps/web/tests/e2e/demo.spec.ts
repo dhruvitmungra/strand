@@ -54,3 +54,19 @@ test('says so when the browser has no WebGPU', async ({ page }) => {
   await page.getByRole('button', { name: 'Watch the demo face' }).click();
   await expect(page.getByRole('alert')).toContainText('WebGPU');
 });
+
+test('explains what to do when the device resets its GPU', async ({ page }) => {
+  await page.addInitScript(() => {
+    const request = GPUAdapter.prototype.requestDevice;
+    GPUAdapter.prototype.requestDevice = async function (descriptor) {
+      const device = await request.call(this, descriptor);
+      Object.assign(window, { device });
+      return device;
+    };
+  });
+  await page.goto(`./${QUICK}`);
+  await page.getByRole('button', { name: 'Watch the demo face' }).click();
+  await expect(page.getByText('Face found')).toBeAttached();
+  await page.evaluate(() => (window as unknown as { device: GPUDevice }).device.destroy());
+  await expect(page.getByRole('alert')).toContainText('Reload the page');
+});

@@ -96,7 +96,6 @@ export async function createGpu(): Promise<GpuContext | null> {
   // GitHub Pages cannot send the headers that multi-threading needs.
   ort.env.wasm.numThreads = 1;
   ort.env.logLevel = 'error';
-  ort.env.webgpu.device = device;
 
   return { device, f16: device.features.has('shader-f16'), name };
 }
@@ -140,7 +139,8 @@ export class StrandModel {
     capture: boolean,
   ): Promise<StrandModel> {
     const session = await ort.InferenceSession.create(data.slice(0), {
-      executionProviders: ['webgpu'],
+      // Without `device` the runtime makes its own and cannot see our buffers.
+      executionProviders: [{ name: 'webgpu', device, storageBufferCacheMode: 'simple' }],
       graphOptimizationLevel: 'all',
       enableGraphCapture: capture,
       preferredOutputLocation: 'gpu-buffer',
