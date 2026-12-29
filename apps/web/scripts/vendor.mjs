@@ -1,7 +1,7 @@
 // Puts every runtime file the page needs on our own origin, so nothing is
 // loaded from a third party while someone's camera is on.
 import { createHash } from 'node:crypto';
-import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -50,4 +50,17 @@ await Promise.all(
     await writeFile(path, buf);
   }),
 );
+// The page shows download progress, and servers only report compressed sizes.
+const large = [
+  'ort/ort-wasm-simd-threaded.asyncify.wasm',
+  'mediapipe/vision_wasm_internal.wasm',
+  ...models.map(({ name }) => `models/${name}`),
+];
+const sizes = await Promise.all(
+  large.map(async (path) => ({
+    path: `vendor/${path}`,
+    bytes: (await stat(join(out, path))).size,
+  })),
+);
+await writeFile(join(out, 'files.json'), JSON.stringify(sizes));
 console.log('vendor files ready');

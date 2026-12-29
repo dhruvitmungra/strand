@@ -28,6 +28,7 @@ const QUICK: Partial<SpeedCheckOptions> = {
 /** Owns the engine, the camera and the frame loop for the whole page. */
 class Session {
   private engine: Engine | null = null;
+  private loading: Promise<Engine> | null = null;
   private source: FrameSource | null = null;
   private loop: Promise<void> | null = null;
   private running = false;
@@ -36,11 +37,17 @@ class Session {
   async start(canvas: HTMLCanvasElement, mode: 'camera' | 'demo'): Promise<void> {
     const { facing, set } = getState();
     set({ phase: 'loading', mode, error: '' });
+    // Download while the browser is still asking about the camera.
+    this.loading ??= this.createEngine(canvas);
+    const { loading } = this;
+    loading.catch(() => {
+      // Let the next tap try again. The error itself is reported below.
+      this.loading = null;
+    });
     try {
-      // Ask for the camera first, while the tap still counts as permission.
       this.source = mode === 'demo' ? await openDemo() : await openCamera(facing);
       set({ mirrored: this.source.mirrored });
-      this.engine ??= await this.createEngine(canvas);
+      this.engine = await loading;
       const { kind, size } = settings();
       const model = await this.engine.useModel(kind, size);
       set({ phase: 'live', modelLabel: `${model.entry.kind} ${model.entry.size}` });
@@ -51,7 +58,9 @@ class Session {
   }
 
   private async createEngine(canvas: HTMLCanvasElement): Promise<Engine> {
-    const engine = await Engine.create(canvas);
+    const { set } = getState();
+    set({ loaded: 0 });
+    const engine = await Engine.create(canvas, settings(), (loaded) => set({ loaded }));
     // Phones reset the GPU when memory runs low, and nothing on it survives.
     void engine.gpu.device.lost.then(() => {
       this.fail(

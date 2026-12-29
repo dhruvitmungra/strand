@@ -9,6 +9,8 @@ export type Phase = 'start' | 'loading' | 'live' | 'checking' | 'report' | 'erro
 interface State {
   phase: Phase;
   mode: 'camera' | 'demo';
+  /** Share of the first download that has arrived, 0..1. */
+  loaded: number;
   facing: Facing;
   mirrored: boolean;
   faceFound: boolean;
@@ -25,6 +27,7 @@ interface State {
 export const useStore = create<State>((set) => ({
   phase: 'start',
   mode: 'camera',
+  loaded: 0,
   facing: 'user',
   mirrored: false,
   faceFound: false,

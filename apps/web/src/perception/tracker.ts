@@ -1,4 +1,4 @@
-import { FaceLandmarker, FilesetResolver, ImageSegmenter } from '@mediapipe/tasks-vision';
+import { FaceLandmarker, ImageSegmenter } from '@mediapipe/tasks-vision';
 import { asset } from '../util/asset';
 
 export interface Point {
@@ -17,6 +17,13 @@ export const MASK_SIZE = 256;
 const HAIR_CLASS = 1;
 
 type Source = HTMLVideoElement | HTMLCanvasElement;
+
+/** Where to read each downloaded file. */
+export interface TrackerFiles {
+  wasm: string;
+  face: string;
+  hair: string;
+}
 
 async function withFallback<T>(make: (delegate: 'GPU' | 'CPU') => Promise<T>): Promise<T> {
   try {
@@ -45,22 +52,22 @@ export class Tracker {
     this.smallCtx = ctx;
   }
 
-  static async create(): Promise<Tracker> {
-    const files = await FilesetResolver.forVisionTasks(asset('vendor/mediapipe'));
+  static async create(files: TrackerFiles): Promise<Tracker> {
+    const runtime = {
+      wasmLoaderPath: asset('vendor/mediapipe/vision_wasm_internal.js'),
+      wasmBinaryPath: files.wasm,
+    };
     const landmarker = await withFallback((delegate) =>
-      FaceLandmarker.createFromOptions(files, {
-        baseOptions: { modelAssetPath: asset('vendor/models/face_landmarker.task'), delegate },
+      FaceLandmarker.createFromOptions(runtime, {
+        baseOptions: { modelAssetPath: files.face, delegate },
         runningMode: 'VIDEO',
         numFaces: 1,
         outputFacialTransformationMatrixes: true,
       }),
     );
     const segmenter = await withFallback((delegate) =>
-      ImageSegmenter.createFromOptions(files, {
-        baseOptions: {
-          modelAssetPath: asset('vendor/models/hair_segmenter.tflite'),
-          delegate,
-        },
+      ImageSegmenter.createFromOptions(runtime, {
+        baseOptions: { modelAssetPath: files.hair, delegate },
         runningMode: 'VIDEO',
         outputCategoryMask: false,
         outputConfidenceMasks: true,

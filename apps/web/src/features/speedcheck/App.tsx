@@ -11,6 +11,10 @@ const LAYERS: readonly { key: keyof ViewOptions; label: string }[] = [
   { key: 'modelOutput', label: 'Raw model output' },
 ];
 
+function loadingLabel(loaded: number): string {
+  return loaded < 1 ? `Downloading… ${Math.floor(loaded * 100)}%` : 'Starting the models…';
+}
+
 export function App() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const s = useStore();
@@ -57,7 +61,7 @@ export function App() {
                 disabled={s.phase === 'loading'}
                 onClick={start('camera')}
               >
-                {s.phase === 'loading' ? 'Loading the models…' : 'Use my camera'}
+                {s.phase === 'loading' ? loadingLabel(s.loaded) : 'Use my camera'}
               </button>
               <button
                 type="button"
@@ -69,7 +73,8 @@ export function App() {
               </button>
             </div>
             <p className="mt-5 text-sm text-ink-300">
-              Video is processed on this device. It is never uploaded or saved.
+              Video is processed on this device. It is never uploaded or saved. The first visit
+              downloads about 19 MB.
             </p>
           </div>
         </div>

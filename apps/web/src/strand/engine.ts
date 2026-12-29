@@ -2,13 +2,15 @@ import type { FrameSource } from '../camera/source';
 import { Tracker } from '../perception/tracker';
 import { Compositor, type Rgb, type ViewOptions } from '../render/compositor';
 import { HairGuide } from '../render/hairGuide';
+import { asset } from '../util/asset';
+import { download, type DownloadFile, DownloadError } from '../util/download';
 import { cropToFrame, headCrop, invert } from './align';
 import {
   createGpu,
   type GpuContext,
-  loadManifest,
   type Manifest,
   type ModelKind,
+  modelPath,
   type ModelSize,
   pickModel,
   StrandModel,
@@ -39,6 +41,19 @@ export class UnsupportedError extends Error {
   }
 }
 
+const VENDOR = {
+  runtime: 'vendor/ort/ort-wasm-simd-threaded.asyncify.wasm',
+  tracking: 'vendor/mediapipe/vision_wasm_internal.wasm',
+  face: 'vendor/models/face_landmarker.task',
+  hair: 'vendor/models/hair_segmenter.tflite',
+};
+
+async function readList<T>(path: string): Promise<T> {
+  const res = await fetch(asset(path), { cache: 'no-cache' }).catch(() => null);
+  if (!res?.ok) throw new DownloadError();
+  return (await res.json()) as T;
+}
+
 /** Hair shifts little between frames, so its mask is refreshed every other frame. */
 const HAIR_MASK_EVERY = 2;
 
@@ -61,25 +76,56 @@ export class Engine {
     private readonly compositor: Compositor,
   ) {}
 
-  static async create(canvas: HTMLCanvasElement): Promise<Engine> {
-    const gpu = await createGpu();
-    if (!gpu) throw new UnsupportedError();
-    const [manifest, tracker] = await Promise.all([loadManifest(), Tracker.create()]);
-    return new Engine(gpu, manifest, tracker, new HairGuide(), new Compositor(gpu, canvas));
+  /** Downloads everything, starts the runtimes and loads the first model. */
+  static async create(
+    canvas: HTMLCanvasElement,
+    first: { kind: ModelKind; size: ModelSize },
+    onProgress: (fraction: number) => void,
+  ): Promise<Engine> {
+    // Check for a usable GPU before spending anyone's data.
+    const adapter = await navigator.gpu
+      ?.requestAdapter({ powerPreference: 'high-performance' })
+      .catch(() => null);
+    if (!adapter) throw new UnsupportedError();
+
+    const [manifest, vendor] = await Promise.all([
+      readList<Manifest>('models/manifest.json'),
+      readList<DownloadFile[]>('vendor/files.json'),
+    ]);
+    const entry = pickModel(manifest, { ...first, f16: adapter.features.has('shader-f16') });
+    const urls = await download(
+      [...vendor, { path: modelPath(entry), bytes: entry.bytes }],
+      onProgress,
+    );
+    const url = (path: string): string => urls.get(path) ?? asset(path);
+    try {
+      const gpu = await createGpu(adapter, url(VENDOR.runtime));
+      const tracker = await Tracker.create({
+        wasm: url(VENDOR.tracking),
+        face: url(VENDOR.face),
+        hair: url(VENDOR.hair),
+      });
+      const parts = [new HairGuide(), new Compositor(gpu, canvas)] as const;
+      const engine = new Engine(gpu, manifest, tracker, ...parts);
+      await engine.useModel(first.kind, first.size, url(modelPath(entry)));
+      return engine;
+    } finally {
+      for (const blobUrl of urls.values()) URL.revokeObjectURL(blobUrl);
+    }
   }
 
   get activeModel(): StrandModel | null {
     return this.model;
   }
 
-  async useModel(kind: ModelKind, size: ModelSize): Promise<StrandModel> {
+  async useModel(kind: ModelKind, size: ModelSize, url?: string): Promise<StrandModel> {
     const entry = pickModel(this.manifest, { kind, size, f16: this.gpu.f16 });
     if (this.model?.entry.id === entry.id) return this.model;
     // Free the old one first: phones have little GPU memory to spare.
     this.compositor.setModel(null);
     await this.model?.dispose();
     this.model = null;
-    const model = await StrandModel.load(this.gpu, entry);
+    const model = await StrandModel.load(this.gpu, entry, url);
     this.model = model;
     this.compositor.setModel(model);
     return model;

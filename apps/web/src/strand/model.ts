@@ -37,20 +37,17 @@ export function pickModel(
   return found;
 }
 
-export async function loadManifest(): Promise<Manifest> {
-  const res = await fetch(asset('models/manifest.json'), { cache: 'no-cache' });
-  if (!res.ok) throw new Error(`Model list failed to load (${res.status})`);
-  return (await res.json()) as Manifest;
-}
+/** The checksum in the URL stops an old cached file from being reused. */
+export const modelPath = (entry: ModelEntry): string =>
+  `models/${entry.file}?v=${entry.sha256.slice(0, 12)}`;
 
 export async function sha256Hex(data: ArrayBuffer): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', data);
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-async function fetchVerified(entry: ModelEntry): Promise<ArrayBuffer> {
-  // The checksum in the URL stops an old cached file from being reused.
-  const res = await fetch(asset(`models/${entry.file}?v=${entry.sha256.slice(0, 12)}`));
+async function fetchVerified(entry: ModelEntry, url: string): Promise<ArrayBuffer> {
+  const res = await fetch(url);
   if (!res.ok) throw new Error(`${entry.id} failed to load (${res.status})`);
   const data = await res.arrayBuffer();
   if ((await sha256Hex(data)) !== entry.sha256) {
@@ -72,13 +69,11 @@ export interface GpuContext {
  * the device and we borrow it. A one-operation "anchor" model stays loaded for
  * the life of the page: the runtime destroys the device with its last model.
  */
-export async function createGpu(): Promise<GpuContext | null> {
-  const adapter = await navigator.gpu
-    ?.requestAdapter({ powerPreference: 'high-performance' })
-    .catch(() => null);
-  if (!adapter) return null;
-
-  ort.env.wasm.wasmPaths = asset('vendor/ort/');
+export async function createGpu(adapter: GPUAdapter, wasmUrl: string): Promise<GpuContext> {
+  ort.env.wasm.wasmPaths = {
+    mjs: asset('vendor/ort/ort-wasm-simd-threaded.asyncify.mjs'),
+    wasm: wasmUrl,
+  };
   // GitHub Pages cannot send the headers that multi-threading needs.
   ort.env.wasm.numThreads = 1;
   ort.env.logLevel = 'error';
@@ -104,8 +99,12 @@ export class StrandModel {
     private readonly fetches: { output: ort.Tensor },
   ) {}
 
-  static async load(gpu: GpuContext, entry: ModelEntry): Promise<StrandModel> {
-    const data = await fetchVerified(entry);
+  static async load(
+    gpu: GpuContext,
+    entry: ModelEntry,
+    url = asset(modelPath(entry)),
+  ): Promise<StrandModel> {
+    const data = await fetchVerified(entry, url);
     // Graph capture replays recorded GPU commands and cuts per-frame CPU work,
     // but not every device supports it.
     for (const capture of [true, false]) {

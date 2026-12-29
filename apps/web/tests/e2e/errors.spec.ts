@@ -21,6 +21,14 @@ test('says so when the browser has no WebGPU', async ({ page }) => {
   await expect(page.getByRole('alert')).toContainText('WebGPU');
 });
 
+test('explains a failed download and lets people retry', async ({ page }) => {
+  await page.route('**/hair_segmenter.tflite', (route) => route.abort());
+  await page.goto(`./${QUICK}`);
+  await page.getByRole('button', { name: 'Watch the demo face' }).click();
+  await expect(page.getByRole('alert')).toContainText('The download stopped');
+  await expect(page.getByRole('button', { name: 'Watch the demo face' })).toBeEnabled();
+});
+
 test('explains what to do when the device resets its GPU', async ({ page }) => {
   await page.addInitScript(() => {
     const request = GPUAdapter.prototype.requestDevice;
