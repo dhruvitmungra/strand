@@ -3,9 +3,14 @@
 from __future__ import annotations
 
 import hashlib
+import os
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
+
+# MediaPipe loads matplotlib, which refuses to start with the notebook-only setting that
+# Kaggle passes down. Nothing here draws charts, so any plain setting will do.
+os.environ["MPLBACKEND"] = "agg"
 
 import mediapipe as mp
 import numpy as np
