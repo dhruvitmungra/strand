@@ -31,10 +31,25 @@ and packs them into one page for judging by eye. No training starts until most o
 - **Photo rules:** no children, no public figures, no names or identity labels. The repository holds
   only photo IDs and credits. Notebook output stays private because it includes edited real people.
 
-**First run, 30 December 2026:** 200 pairs in 34 minutes on two T4 cards, about 559 pairs an hour
-(6.9 seconds a picture in float16, against 42.9 in bfloat16). In the six-person preview
-the haircuts looked convincing, but the prompt listed glasses among the things to keep, and the model put glasses on men who had none. Glasses
-are now named only for people wearing them.
+**Result, 30 December 2026: passed.** One person rated 55 of the 200 pairs, in random order, knowing
+the second picture was edited.
+
+| | Look real | Likely true rate (95% range) |
+|---|---|---|
+| All | 54 of 55 | 90% to 100% |
+| Buzz cut | 22 of 23 | 79% to 99% |
+| Short stubble | 32 of 32 | 89% to 100% |
+| Real photos only | 14 of 14 | 78% to 100% |
+
+- **The one failure** still showed old hair. The automatic checks scored it as normal, so they cannot
+  catch that kind of mistake yet.
+- **Looking real is not the same as lining up.** In a few pairs the eyes, nose and mouth moved by more
+  than 8% of the distance between the eyes (4 of the 55), most often in stubble edits.
+- **Speed:** about 560 edits an hour on two T4 cards. Each picture took 6.9 seconds in float16, against
+  42.9 in bfloat16.
+- **Prompt lesson:** the first run listed glasses among the things to keep, and the model put glasses
+  on men who had none. Glasses are now named only for people wearing them, and the second run's preview
+  shows none added.
 
 The notebook installs its own pinned environment. CI runs the whole notebook with a miniature model;
 it does not cover GPU memory, speed or picture quality.
