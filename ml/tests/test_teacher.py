@@ -17,7 +17,8 @@ from PIL import Image, ImageChops
 from teacher import generate, review
 from teacher.faces import FaceFinder, compare
 from teacher import klein
-from teacher.klein import Painter, Source, is_blank
+from teacher.klein import Painter, Source, Studio, is_blank
+from teacher.pictures import save
 from teacher.subjects import SKIN, STYLES, photos, portraits
 
 FACE = Path(__file__).parents[2] / "apps/web/public/demo/face.jpg"
@@ -81,10 +82,10 @@ def tiny(tmp_path_factory):
 
 def fake_photo(photo, path, size):
     noise = np.random.default_rng(int(photo.id, 16)).integers(0, 255, (size, size, 3))
-    generate.save(Image.fromarray(noise.astype(np.uint8)), path)
+    save(Image.fromarray(noise.astype(np.uint8)), path)
 
 
-def test_run_makes_every_pair_and_can_resume(tiny, tmp_path):
+def test_run_makes_every_pair_and_can_resume(tiny, tmp_path, monkeypatch):
     people = len(photos()) + 2
     generate.run(tmp_path, tiny, people, SIZE, 1, fake_photo)
     results = json.loads((tmp_path / "results.json").read_text())
@@ -98,11 +99,13 @@ def test_run_makes_every_pair_and_can_resume(tiny, tmp_path):
     assert one.exists()
     assert all(p.stat().st_mtime_ns == t for p, t in kept.items())
 
-    page = review.build(tmp_path).read_text()
+    monkeypatch.setattr("sys.argv", ["review", str(tmp_path)])
+    review.main()
+    page = (tmp_path / "review.html").read_text()
     data = json.loads(re.search(r'type="application/json">(.*?)</script>', page, re.S)[1])
     assert len(data["samples"]) == people * len(STYLES)
     assert len(data["credits"]) == len(photos())
-    assert review.preview(tmp_path).width == 2 * 256
+    assert Image.open(tmp_path / "preview.jpg").width == 2 * 256
 
 
 @pytest.mark.parametrize("overflows", [False, True])
@@ -120,7 +123,7 @@ def test_older_gpus_use_float16_only_when_it_is_safe(tiny, monkeypatch, overflow
         return Image.new("RGB", image.size) if broken else image
 
     monkeypatch.setattr(painter, "paint", spy)
-    embeds = klein.read_prompts(tiny, ["a"], "cpu")["a"]
+    embeds = klein.read_prompts(tiny, ["a"], ["cpu"])["a"]
     chosen = klein.choose_dtype(painter, embeds, SIZE, print)
     assert chosen == (torch.bfloat16 if overflows else torch.float16)
 
@@ -136,5 +139,6 @@ def test_repeated_failures_stop_the_run(tmp_path):
             raise RuntimeError("out of memory")
 
     jobs = [generate.Job(str(n), "p", n, tmp_path / f"{n}.jpg") for n in range(9)]
+    studio = Studio([Broken()], {"p": None}, ["CPU"])
     with pytest.raises(RuntimeError, match="Stopped after 3"):
-        generate.work(jobs, [Broken()], {"p": None}, SIZE, time.monotonic() + 60, "Edits")
+        generate.work(jobs, studio, SIZE, time.monotonic() + 60, "Edits")

@@ -3,9 +3,10 @@
 Live hair and beard try-on in the browser. Point a phone at your face, pick a style, and see it on
 you as you move. Video never leaves the device.
 
-**Status: phase 0, speed check.** The network in this version is *untrained*. The page tracks your
-head, places a 3D hair shape, and runs a network of the planned size on every frame to measure
-speed. The dark cap you see is a placeholder, not the finished look.
+**Status: phase 2, making the first training set.** The live page is still the phase 0 speed check. Its
+network is *untrained*: the page tracks your head, places a 3D hair shape, and runs a network of the
+planned size on every frame to measure speed. The dark cap you see is a placeholder, not the
+finished look.
 
 [Open the speed check](https://dhruvitmungra.github.io/strand/)
 
@@ -26,7 +27,7 @@ device.
 | Phase | Question it answers | Continue if |
 |---|---|---|
 | **0. Speed check** | Can a phone browser run this live? | About 20 fps or more for the whole pipeline |
-| 1. Teacher samples | Are the training pictures good enough? | Most of about 200 samples look real |
+| 1. Teacher samples | Are the training pictures good enough? | Most of about 200 samples look real. [Passed](ml/TRAINING.md): 54 of 55 rated |
 | 2. One haircut | Does it work end to end? | It runs live on a phone |
 | 3. Blind test | Can people tell? | At least 40% of generated clips are judged real |
 | 4 to 6 | More styles, product features, case study | |

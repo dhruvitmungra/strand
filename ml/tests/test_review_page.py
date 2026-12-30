@@ -1,5 +1,3 @@
-import json
-
 import pytest
 
 sync_api = pytest.importorskip("playwright.sync_api")
@@ -11,18 +9,17 @@ from teacher import review
 
 @pytest.fixture
 def page(tmp_path):
-    samples = []
-    for who in ("photo1", "invented-000", "invented-001"):
-        for folder, name in (("before", who), ("after", f"{who}--buzz")):
-            (tmp_path / folder).mkdir(exist_ok=True)
-            Image.new("RGB", (64, 64), "teal").save(tmp_path / folder / f"{name}.jpg")
-        checks = {"drift": 0.01, "face": None, "background": 2, "style": 30}
-        samples.append({"id": f"{who}--buzz", "who": who, "style": "buzz", "checks": checks})
+    picture = Image.new("RGB", (64, 64), "teal")
+    checks = {"drift": 0.01, "face": None, "background": 2, "style": 30}
+    pairs = [
+        review.Pair(f"{who}--buzz", who, "buzz", group, picture, picture, checks)
+        for who, group in (("photo1", "real photos"), ("p1", "invented"), ("p2", "invented"))
+    ]
     credit = {"author": "</script><b>A", "source": "https://s.test/", "licence": "https://l.test/"}
-    results = {"model": "m", "gpus": ["T4"], "dtype": "float16", "size": 64}
-    results |= {"seconds_per_edit": 9.5, "credits": {"photo1": credit}, "samples": samples}
-    (tmp_path / "results.json").write_text(json.dumps(results))
-    url = review.build(tmp_path).as_uri()
+    file = review.build(
+        tmp_path / "review.html", pairs, "Strand test ratings", "m | T4", {"photo1": credit}
+    )
+    url = file.as_uri()
     with sync_api.sync_playwright() as p:
         browser = p.chromium.launch()
         tab = browser.new_page()
@@ -50,7 +47,8 @@ def test_judging_from_start_to_results(page):
 
     sync_api.expect(page.get_by_role("heading", name="Your ratings")).to_be_focused()
     text = page.locator("#text").input_value()
-    assert text.startswith("Strand phase 1 ratings\nm | T4 | float16 | 64px | 9.5s per edit\n")
+    assert text.startswith("Strand test ratings\nm | T4\nBuzz cut, ")
+    assert "id | rating | drift face background style" in text
     ratings = [line.split(" | ")[1] for line in text.splitlines() if "--buzz | " in line]
     assert ratings == ["real", "real", "skip"]
     assert "0.01 - 2 30" in text

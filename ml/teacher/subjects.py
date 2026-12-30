@@ -47,6 +47,24 @@ STYLES = (
 )
 
 
+# The usual buzz cut wording leaves shoulder-length hair hanging at the back. "Cut off"
+# removed it for all eight of the hardest cases in a side-by-side test at full size.
+# "Everywhere" worked for about half of them, so it is only a fallback.
+BUZZ_EVERYWHERE = (
+    "Give this man a buzz cut: every hair on his head, on the top, the sides and the back, is "
+    "clipped to an even 6 millimetres, in his natural hair colour, with a natural hairline and "
+    "the scalp faintly visible through the hair. His ears, neck and shoulders are bare. Do not "
+    f"change his facial hair. {KEEP}"
+)
+BUZZ_CUT_OFF = (
+    "Cut off all of this man's long hair and give him a buzz cut: his head hair clipped to an "
+    "even 6 millimetres all over, in his natural hair colour, with a natural hairline and the "
+    "scalp faintly visible through the hair. No hair hangs behind his ears or over his neck and "
+    "shoulders. The background and his clothes show there instead. Do not change his facial "
+    f"hair. {KEEP}"
+)
+
+
 @dataclass(frozen=True)
 class Photo:
     """A square head crop of an openly licensed photo."""

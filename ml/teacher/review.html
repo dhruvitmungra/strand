@@ -60,11 +60,11 @@
   </section>
   <section id="done" hidden>
     <h1 tabindex="-1" id="doneTitle">Your ratings</h1>
-    <table><thead><tr><th>Style</th><th>People</th><th>Look real</th></tr></thead><tbody id="summary"></tbody></table>
+    <table><thead><tr><th>Style</th><th>Group</th><th>Look real</th></tr></thead><tbody id="summary"></tbody></table>
     <div class="answers"><button class="main" id="copy">Copy results</button><button id="resume">Keep judging</button></div>
     <p class="soft" id="copied" role="status" style="margin-top:12px"></p>
     <textarea id="text" readonly aria-label="Results to paste"></textarea>
-    <details><summary>Photo credits</summary><ul id="credits"></ul></details>
+    <details id="creditBox"><summary>Photo credits</summary><ul id="credits"></ul></details>
   </section>
 </main>
 <script id="data" type="application/json">/*DATA*/</script>
@@ -130,18 +130,18 @@ function show() {
 function rows() {
   const out = [];
   for (const [style, name] of Object.entries(data.styles)) {
-    for (const [people, real] of [['Real photos', true], ['Invented', false]]) {
-      const judged = data.samples.filter((s) => s.style === style && (s.who in data.credits) === real && answers[s.id] && answers[s.id] !== 'skip');
-      if (judged.length) out.push([name, people, judged.filter((s) => answers[s.id] === 'real').length, judged.length]);
+    for (const group of new Set(data.samples.map((s) => s.group))) {
+      const judged = data.samples.filter((s) => s.style === style && s.group === group && answers[s.id] && answers[s.id] !== 'skip');
+      if (judged.length) out.push([name, group, judged.filter((s) => answers[s.id] === 'real').length, judged.length]);
     }
   }
   return out;
 }
 
 function finish() {
-  $('summary').replaceChildren(...rows().map(([name, people, good, all]) => {
+  $('summary').replaceChildren(...rows().map(([name, group, good, all]) => {
     const tr = document.createElement('tr');
-    for (const v of [name, people, `${good} of ${all} (${Math.round((100 * good) / all)}%)`]) {
+    for (const v of [name, group, `${good} of ${all} (${Math.round((100 * good) / all)}%)`]) {
       const td = document.createElement('td');
       td.textContent = v;
       tr.append(td);
@@ -149,10 +149,10 @@ function finish() {
     return tr;
   }));
   $('text').value = [
-    'Strand phase 1 ratings',
+    data.title,
     data.about,
-    ...rows().map(([name, people, good, all]) => `${name}, ${people.toLowerCase()}: ${good} of ${all}`),
-    'id | rating | drift face background style',
+    ...rows().map(([name, group, good, all]) => `${name}, ${group}: ${good} of ${all}`),
+    `id | rating | ${data.checks.join(' ')}`,
     ...data.samples.filter((s) => answers[s.id]).map((s) => `${s.id} | ${answers[s.id]} | ${s.checks.map((v) => v ?? '-').join(' ')}`),
   ].join('\n');
   $('resume').hidden = nextOpen() >= total;
@@ -180,6 +180,7 @@ $('credits').replaceChildren(...Object.values(data.credits).map((c) => {
   li.append(`${c.author}, `, link(c.source, 'original photo'), ', ', link(c.licence, 'CC BY 2.0'), ', cropped and edited');
   return li;
 }));
+$('creditBox').hidden = !Object.keys(data.credits).length;
 show();
 </script>
 </body>

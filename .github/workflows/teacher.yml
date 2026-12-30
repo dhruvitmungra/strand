@@ -39,6 +39,32 @@ jobs:
           /tmp/env/bin/python -m nbconvert --execute --to markdown --stdout ml/teacher/phase1.ipynb | grep -v "data:image" | tail -50
           test -s /tmp/out/phase1/review.html
 
+  dataset:
+    name: Buzz cut set, tests and a miniature run
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install
+        run: |
+          sudo apt-get install -y -qq libegl1 libgles2 > /dev/null
+          pipx install -q uv
+          uv venv -q --python 3.12 /tmp/env
+          uv pip install -q --python /tmp/env/bin/python \
+            --extra-index-url https://download.pytorch.org/whl/cpu \
+            -r ml/teacher/requirements-dataset.txt pytest==9.2.0 nbconvert ipykernel
+      - run: PYTHONPATH=ml:ml/tests /tmp/env/bin/python -m pytest -q ml/tests/test_dataset.py
+      - name: Run the notebook itself
+        if: ${{ !cancelled() }}
+        env:
+          STRAND_TEST_ARGS: --model /tmp/tiny --text-layers 1 --pairs 3 --size 64 --hours 0.1
+          STRAND_OUT: /tmp/out
+        run: |
+          ln -s "$PWD" /tmp/strand
+          /tmp/env/bin/python ml/tests/tiny_klein.py /tmp/tiny
+          /tmp/env/bin/python -m nbconvert --execute --to markdown --stdout ml/teacher/buzz_dataset.ipynb | grep -v "data:image" | tail -50
+          test -s /tmp/out/buzz/review.html
+
   gpu-install:
     name: Check that Kaggle's install resolves
     runs-on: ubuntu-latest
@@ -51,3 +77,6 @@ jobs:
           uv pip install --dry-run --python /tmp/env/bin/python \
             --extra-index-url https://download.pytorch.org/whl/cu126 -r ml/teacher/requirements.txt 2>&1 | tee /tmp/plan
           grep -q "torch==2.14.1+cu126" /tmp/plan
+          uv pip install --dry-run --python /tmp/env/bin/python \
+            --extra-index-url https://download.pytorch.org/whl/cu126 -r ml/teacher/requirements-dataset.txt 2>&1 | tee /tmp/plan2
+          grep -q "torch==2.14.1+cu126" /tmp/plan2

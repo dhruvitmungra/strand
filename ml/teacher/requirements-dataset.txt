@@ -1,0 +1,9 @@
+# Installed into its own environment, so changes to Kaggle's image cannot break a run.
+torch==2.14.1
+diffusers==0.44.0
+transformers==5.27.1
+accelerate==1.16.0
+mediapipe==1.5.0
+opencv-contrib-python==5.1.0.95
+numpy==2.6.0
+pillow==13.0.0

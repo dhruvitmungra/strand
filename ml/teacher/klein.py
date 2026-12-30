@@ -10,6 +10,7 @@ from __future__ import annotations
 import gc
 import time
 from collections.abc import Callable, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 
 import numpy as np
@@ -41,18 +42,29 @@ def free_memory() -> None:
         torch.cuda.empty_cache()
 
 
-@torch.inference_mode()
-def read_prompts(source: Source, prompts: Sequence[str], device: str) -> dict[str, torch.Tensor]:
-    """Turns each different prompt into numbers the painter understands."""
-    pipe = source.load(transformer=None, vae=None, dtype=torch.bfloat16)
-    pipe.text_encoder.to(device)
+def read_prompts(
+    source: Source, prompts: Sequence[str], devices: Sequence[str]
+) -> dict[str, torch.Tensor]:
+    """Turns each different prompt into numbers the painter understands (8 MB each)."""
+    unique = list(dict.fromkeys(prompts))
     embeds = {}
-    for prompt in dict.fromkeys(prompts):
-        value, _ = pipe.encode_prompt(
-            prompt, device=device, text_encoder_out_layers=source.text_layers
-        )
-        embeds[prompt] = value.cpu()
-    del pipe
+
+    @torch.inference_mode()
+    def read(pipe: Flux2KleinPipeline, device: str, part: list[str]) -> None:
+        for prompt in part:
+            value, _ = pipe.encode_prompt(
+                prompt, device=device, text_encoder_out_layers=source.text_layers
+            )
+            embeds[prompt] = value.cpu()
+
+    pipes = []
+    for device in devices:  # One at a time: two copies in main memory might not fit.
+        pipes.append(source.load(transformer=None, vae=None, dtype=torch.bfloat16))
+        pipes[-1].text_encoder.to(device)
+    with ThreadPoolExecutor(len(devices)) as pool:
+        parts = [unique[i :: len(devices)] for i in range(len(devices))]
+        list(pool.map(read, pipes, devices, parts))
+    del pipes
     free_memory()
     return embeds
 
@@ -131,3 +143,38 @@ def choose_dtype(painter: Painter, embeds: torch.Tensor, size: int, log: Log) ->
         f"(difference {gap:.1f} of 255). Using {'float16' if good else 'bfloat16'}."
     )
     return torch.float16 if good else torch.bfloat16
+
+
+@dataclass(frozen=True)
+class Studio:
+    """A painter on every GPU, and the prompts they can paint."""
+
+    painters: list[Painter]
+    embeds: dict[str, torch.Tensor]
+    gpus: list[str]
+
+    @property
+    def dtype(self) -> str:
+        return str(self.painters[0].dtype).removeprefix("torch.")
+
+
+def devices() -> list[str]:
+    return [f"cuda:{i}" for i in range(torch.cuda.device_count())] or ["cpu"]
+
+
+def open_studio(source: Source, prompts: Sequence[str], size: int, log: Log) -> Studio:
+    found = devices()
+    gpus = [torch.cuda.get_device_name(d) if d != "cpu" else "CPU" for d in found]
+    log(f"Running on {', '.join(gpus)}")
+    log(f"Reading {len(set(prompts))} prompts (downloads about 8 GB the first time)")
+    embeds = read_prompts(source, prompts, found)
+    log("Loading the image model (another 8 GB)")
+    first = Painter(source, found[0], torch.bfloat16)
+    dtype = choose_dtype(first, next(iter(embeds.values())), size, log)
+    if dtype != first.dtype:
+        # Converting back would keep the damage from the format that failed.
+        del first
+        free_memory()
+        first = Painter(source, found[0], dtype)
+    painters = [first, *(Painter(source, device, dtype) for device in found[1:])]
+    return Studio(painters, embeds, gpus)
