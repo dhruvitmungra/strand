@@ -9,7 +9,7 @@ from pathlib import Path
 PHOTO_LIST = Path(__file__).with_name("photos.csv")
 
 KEEP = (
-    "Keep his face, expression, skin tone, ears, glasses, clothes, pose, lighting, camera "
+    "Keep his face, expression, skin tone, ears, clothes, pose, lighting, camera "
     "angle and background exactly the same. Realistic unretouched photo."
 )
 
@@ -21,6 +21,10 @@ class Style:
     prompt: str
     #: Where the change belongs, for the automatic checks.
     region: str
+
+    def prompt_for(self, glasses: bool) -> str:
+        """Naming glasses puts them on men who have none, so only name them when worn."""
+        return f"{self.prompt} Keep his glasses." if glasses else self.prompt
 
 
 STYLES = (
@@ -52,6 +56,7 @@ class Photo:
     left: int
     top: int
     size: int
+    glasses: bool
     author: str
     source: str
     licence: str
@@ -70,6 +75,7 @@ def photos() -> list[Photo]:
                 int(row["left"]),
                 int(row["top"]),
                 int(row["size"]),
+                row["glasses"] == "yes",
                 row["author"],
                 row["source"],
                 row["licence"],
@@ -117,19 +123,29 @@ PLACE = (
 )
 
 
-def portrait_prompts(count: int) -> list[str]:
+@dataclass(frozen=True)
+class Portrait:
+    """An invented person."""
+
+    prompt: str
+    glasses: bool
+
+
+def portraits(count: int) -> list[Portrait]:
     """Descriptions of invented people, balanced across skin tones."""
-    prompts = []
+    people = []
     for n in range(count):
         skin = SKIN[n % len(SKIN)]
         round_ = n // len(SKIN)
         # Offsets keep one trait from always appearing with another.
         pick = n + round_
-        glasses = ", wearing glasses" if n % 5 == 3 else ""
-        prompts.append(
+        glasses = n % 5 == 3
+        wearing = ", wearing glasses" if glasses else ""
+        prompt = (
             f"Ordinary phone selfie of a {AGE[(pick * 5 + 1) % len(AGE)]}-year-old man with {skin} "
-            f"skin and {HAIR[skin][round_ % 6]}, {BEARD[(pick + round_) % len(BEARD)]}{glasses}, "
+            f"skin and {HAIR[skin][round_ % 6]}, {BEARD[(pick + round_) % len(BEARD)]}{wearing}, "
             f"{ANGLE[(pick + 2 * round_) % len(ANGLE)]}, {PLACE[n % len(PLACE)]}. Head and "
             "shoulders with space above his hair, natural skin texture, unretouched, realistic."
         )
-    return prompts
+        people.append(Portrait(prompt, glasses))
+    return people

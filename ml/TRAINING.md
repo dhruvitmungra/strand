@@ -31,5 +31,10 @@ and packs them into one page for judging by eye. No training starts until most o
 - **Photo rules:** no children, no public figures, no names or identity labels. The repository holds
   only photo IDs and credits. Notebook output stays private because it includes edited real people.
 
+**First run, 30 December 2026:** 200 pairs in 34 minutes on two T4 cards, about 559 pairs an hour
+(6.9 seconds a picture in float16, against 42.9 in bfloat16). In the six-person preview
+the haircuts looked convincing, but the prompt listed glasses among the things to keep, and the model put glasses on men who had none. Glasses
+are now named only for people wearing them.
+
 The notebook installs its own pinned environment. CI runs the whole notebook with a miniature model;
 it does not cover GPU memory, speed or picture quality.

@@ -18,7 +18,7 @@ from teacher import generate, review
 from teacher.faces import FaceFinder, compare
 from teacher import klein
 from teacher.klein import Painter, Source, is_blank
-from teacher.subjects import SKIN, STYLES, photos, portrait_prompts
+from teacher.subjects import SKIN, STYLES, photos, portraits
 
 FACE = Path(__file__).parents[2] / "apps/web/public/demo/face.jpg"
 SIZE = 64
@@ -34,11 +34,21 @@ def test_photos_are_openly_licensed_and_credited():
 
 
 def test_invented_people_are_balanced_adults():
-    prompts = portrait_prompts(72)
+    prompts = [person.prompt for person in portraits(72)]
     assert len(set(prompts)) == 72
     tones = Counter(next(s for s in SKIN if f"with {s} skin" in p) for p in prompts)
     assert set(tones.values()) == {12}
     assert min(int(re.search(r"a (\d+)-year-old", p)[1]) for p in prompts) >= 21
+
+
+def test_glasses_are_only_named_when_worn():
+    people = [*photos(), *portraits(72)]
+    assert 0 < sum(person.glasses for person in people) < len(people) / 2
+    for person in portraits(72):
+        assert ("glasses" in person.prompt) == person.glasses
+    for style in STYLES:
+        assert "glasses" in style.prompt_for(True)
+        assert "glasses" not in style.prompt_for(False)
 
 
 def test_checks_see_what_changed():

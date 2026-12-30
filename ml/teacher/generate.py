@@ -28,7 +28,7 @@ from .klein import (
     is_blank,
     read_prompts,
 )
-from .subjects import STYLES, Photo, photos, portrait_prompts
+from .subjects import STYLES, Photo, photos, portraits
 
 MAX_FAILURES = 3
 
@@ -145,13 +145,21 @@ def run(
             fetch_photo(photo, before[photo.id], size)
     log(f"{len(real)} openly licensed photos ready")
 
-    portraits = [
-        Job(f"invented-{n:03}", prompt, 1000 + n, out / "before" / f"invented-{n:03}.jpg")
-        for n, prompt in enumerate(portrait_prompts(people - len(real)))
-    ]
-    before |= {job.id: job.out for job in portraits}
+    glasses = {photo.id: photo.glasses for photo in real}
+    inventions = []
+    for n, person in enumerate(portraits(people - len(real))):
+        who = f"invented-{n:03}"
+        before[who] = out / "before" / f"{who}.jpg"
+        glasses[who] = person.glasses
+        inventions.append(Job(who, person.prompt, 1000 + n, before[who]))
     edits = [
-        Job(f"{who}--{style.id}", style.prompt, 7, out / "after" / f"{who}--{style.id}.jpg", path)
+        Job(
+            f"{who}--{style.id}",
+            style.prompt_for(glasses[who]),
+            7,
+            out / "after" / f"{who}--{style.id}.jpg",
+            path,
+        )
         for who, path in before.items()
         for style in STYLES
     ]
@@ -159,7 +167,7 @@ def run(
     random.Random(0).shuffle(edits)
 
     log("Reading the prompts (downloads about 8 GB the first time)")
-    embeds = read_prompts(source, [job.prompt for job in portraits + edits], devices[0])
+    embeds = read_prompts(source, [job.prompt for job in inventions + edits], devices[0])
     log("Loading the image model (another 8 GB)")
     first = Painter(source, devices[0], torch.bfloat16)
     dtype = choose_dtype(first, next(iter(embeds.values())), size, log)
@@ -170,7 +178,7 @@ def run(
         first = Painter(source, devices[0], dtype)
     painters = [first, *(Painter(source, device, dtype) for device in devices[1:])]
 
-    work(portraits, painters, embeds, size, deadline, "Portraits")
+    work(inventions, painters, embeds, size, deadline, "Portraits")
     edits = [job for job in edits if job.before and job.before.exists()]
     seconds = work(edits, painters, embeds, size, deadline, "Edits")
 

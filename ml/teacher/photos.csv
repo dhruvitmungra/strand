@@ -1,28 +1,28 @@
-id,split,left,top,size,author,source,licence
-628f092bb0985e60,validation,343,0,681,Jhong Dizon,https://www.flickr.com/photos/japokskee/4199804063,https://creativecommons.org/licenses/by/2.0/
-a947661dd845d0e7,validation,149,0,515,John Ragai,https://www.flickr.com/photos/johnragai/14877059433,https://creativecommons.org/licenses/by/2.0/
-d2146d47c4cf025b,validation,76,0,544,pinguino k,https://www.flickr.com/photos/pinguino/16499167340,https://creativecommons.org/licenses/by/2.0/
-dca4384cbb60e052,validation,38,42,614,Matthew Hutchinson,https://www.flickr.com/photos/hiddenloop/6328458619,https://creativecommons.org/licenses/by/2.0/
-ffe36e4c06a8add6,validation,58,0,577,Possible,https://www.flickr.com/photos/nyayahealth/6853071007,https://creativecommons.org/licenses/by/2.0/
-d3636127ea270705,test,318,0,634,Marc Smith,https://www.flickr.com/photos/marc_smith/6465848481,https://creativecommons.org/licenses/by/2.0/
-14fdc6e53d2529f5,test,48,0,853,Sadasiv Swain,https://www.flickr.com/photos/sswain_1999/17404333905,https://creativecommons.org/licenses/by/2.0/
-65c7e4940e60aaaf,test,60,87,623,My Photo Journeys,https://www.flickr.com/photos/40302078@N07/14923218630,https://creativecommons.org/licenses/by/2.0/
-3d490b820c96c257,test,6,0,645,Ryan,https://www.flickr.com/photos/columbuscameraop/3765488554,https://creativecommons.org/licenses/by/2.0/
-be479271b2019e99,test,27,0,621,Jolyon Suthers,https://www.flickr.com/photos/79361156@N00/2804780407,https://creativecommons.org/licenses/by/2.0/
-c61e21efb1a02edd,test,192,0,683,Kate Brady,https://www.flickr.com/photos/cliche/5391551470,https://creativecommons.org/licenses/by/2.0/
-a69916691bc04b97,test,115,0,653,Oskari Kettunen,https://www.flickr.com/photos/aok/289726180/,https://creativecommons.org/licenses/by/2.0/
-109d34f06776d326,test,308,0,529,Dr._Colleen_Morgan,https://www.flickr.com/photos/colleenmorgan/15825720831,https://creativecommons.org/licenses/by/2.0/
-b7b1e1693959d8ee,test,169,0,768,Tim Gillin,https://www.flickr.com/photos/tgillin/143439834,https://creativecommons.org/licenses/by/2.0/
-a182555a89aeab30,test,57,0,683,Andrew Turner,https://www.flickr.com/photos/ajturner/11452047865,https://creativecommons.org/licenses/by/2.0/
-0712378f73c93d8e,test,0,0,683,Arian Zwegers,https://www.flickr.com/photos/azwegers/15226267863,https://creativecommons.org/licenses/by/2.0/
-2c9e53880dfe6ccc,test,9,0,674,Tom Crouse,https://www.flickr.com/photos/tomcrouse/15404151227,https://creativecommons.org/licenses/by/2.0/
-eb74291bdee605d9,test,44,0,507,tsurutakoji,https://www.flickr.com/photos/noys/2239311538,https://creativecommons.org/licenses/by/2.0/
-dbd708dbc73ee345,test,84,0,768,Dan4th Nicholas,https://www.flickr.com/photos/dan4th/2993535318,https://creativecommons.org/licenses/by/2.0/
-008f6d9128e5aa5f,test,0,0,768,Steven Damron,https://www.flickr.com/photos/sadsnaps/890847666,https://creativecommons.org/licenses/by/2.0/
-aca769d55efc3eb8,test,126,0,559,Adam Baker,https://www.flickr.com/photos/atbaker/4794337263,https://creativecommons.org/licenses/by/2.0/
-a750519910b1e973,test,145,0,550,Jimmy Larsson,https://www.flickr.com/photos/jimmylarsson/8745959185,https://creativecommons.org/licenses/by/2.0/
-75fb4e39c837113f,test,217,0,517,Viva Iquique weblog / www.vivaiquique.com,https://www.flickr.com/photos/vivaiquique/9185502683,https://creativecommons.org/licenses/by/2.0/
-b0dc841aec50bcbd,test,300,0,503,Will,https://www.flickr.com/photos/emigh/49860549,https://creativecommons.org/licenses/by/2.0/
-d52e934bc80ffa0e,test,50,0,852,Bit Boy,https://www.flickr.com/photos/bitboy/17292562928,https://creativecommons.org/licenses/by/2.0/
-185c3ddefbbee703,test,0,0,683,Istudi0s,https://www.flickr.com/photos/53067825@N03/6035943066,https://creativecommons.org/licenses/by/2.0/
-0646fb850d6442dd,test,112,0,540,Robin Myerscough,https://www.flickr.com/photos/rssupport/5719743365,https://creativecommons.org/licenses/by/2.0/
+id,split,left,top,size,glasses,author,source,licence
+628f092bb0985e60,validation,343,0,681,yes,Jhong Dizon,https://www.flickr.com/photos/japokskee/4199804063,https://creativecommons.org/licenses/by/2.0/
+a947661dd845d0e7,validation,149,0,515,no,John Ragai,https://www.flickr.com/photos/johnragai/14877059433,https://creativecommons.org/licenses/by/2.0/
+d2146d47c4cf025b,validation,76,0,544,yes,pinguino k,https://www.flickr.com/photos/pinguino/16499167340,https://creativecommons.org/licenses/by/2.0/
+dca4384cbb60e052,validation,38,42,614,no,Matthew Hutchinson,https://www.flickr.com/photos/hiddenloop/6328458619,https://creativecommons.org/licenses/by/2.0/
+ffe36e4c06a8add6,validation,58,0,577,no,Possible,https://www.flickr.com/photos/nyayahealth/6853071007,https://creativecommons.org/licenses/by/2.0/
+d3636127ea270705,test,318,0,634,no,Marc Smith,https://www.flickr.com/photos/marc_smith/6465848481,https://creativecommons.org/licenses/by/2.0/
+14fdc6e53d2529f5,test,48,0,853,no,Sadasiv Swain,https://www.flickr.com/photos/sswain_1999/17404333905,https://creativecommons.org/licenses/by/2.0/
+65c7e4940e60aaaf,test,60,87,623,no,My Photo Journeys,https://www.flickr.com/photos/40302078@N07/14923218630,https://creativecommons.org/licenses/by/2.0/
+3d490b820c96c257,test,6,0,645,no,Ryan,https://www.flickr.com/photos/columbuscameraop/3765488554,https://creativecommons.org/licenses/by/2.0/
+be479271b2019e99,test,27,0,621,no,Jolyon Suthers,https://www.flickr.com/photos/79361156@N00/2804780407,https://creativecommons.org/licenses/by/2.0/
+c61e21efb1a02edd,test,192,0,683,no,Kate Brady,https://www.flickr.com/photos/cliche/5391551470,https://creativecommons.org/licenses/by/2.0/
+a69916691bc04b97,test,115,0,653,no,Oskari Kettunen,https://www.flickr.com/photos/aok/289726180/,https://creativecommons.org/licenses/by/2.0/
+109d34f06776d326,test,308,0,529,no,Dr._Colleen_Morgan,https://www.flickr.com/photos/colleenmorgan/15825720831,https://creativecommons.org/licenses/by/2.0/
+b7b1e1693959d8ee,test,169,0,768,no,Tim Gillin,https://www.flickr.com/photos/tgillin/143439834,https://creativecommons.org/licenses/by/2.0/
+a182555a89aeab30,test,57,0,683,yes,Andrew Turner,https://www.flickr.com/photos/ajturner/11452047865,https://creativecommons.org/licenses/by/2.0/
+0712378f73c93d8e,test,0,0,683,no,Arian Zwegers,https://www.flickr.com/photos/azwegers/15226267863,https://creativecommons.org/licenses/by/2.0/
+2c9e53880dfe6ccc,test,9,0,674,no,Tom Crouse,https://www.flickr.com/photos/tomcrouse/15404151227,https://creativecommons.org/licenses/by/2.0/
+eb74291bdee605d9,test,44,0,507,no,tsurutakoji,https://www.flickr.com/photos/noys/2239311538,https://creativecommons.org/licenses/by/2.0/
+dbd708dbc73ee345,test,84,0,768,yes,Dan4th Nicholas,https://www.flickr.com/photos/dan4th/2993535318,https://creativecommons.org/licenses/by/2.0/
+008f6d9128e5aa5f,test,0,0,768,yes,Steven Damron,https://www.flickr.com/photos/sadsnaps/890847666,https://creativecommons.org/licenses/by/2.0/
+aca769d55efc3eb8,test,126,0,559,no,Adam Baker,https://www.flickr.com/photos/atbaker/4794337263,https://creativecommons.org/licenses/by/2.0/
+a750519910b1e973,test,145,0,550,no,Jimmy Larsson,https://www.flickr.com/photos/jimmylarsson/8745959185,https://creativecommons.org/licenses/by/2.0/
+75fb4e39c837113f,test,217,0,517,yes,Viva Iquique weblog / www.vivaiquique.com,https://www.flickr.com/photos/vivaiquique/9185502683,https://creativecommons.org/licenses/by/2.0/
+b0dc841aec50bcbd,test,300,0,503,yes,Will,https://www.flickr.com/photos/emigh/49860549,https://creativecommons.org/licenses/by/2.0/
+d52e934bc80ffa0e,test,50,0,852,no,Bit Boy,https://www.flickr.com/photos/bitboy/17292562928,https://creativecommons.org/licenses/by/2.0/
+185c3ddefbbee703,test,0,0,683,no,Istudi0s,https://www.flickr.com/photos/53067825@N03/6035943066,https://creativecommons.org/licenses/by/2.0/
+0646fb850d6442dd,test,112,0,540,yes,Robin Myerscough,https://www.flickr.com/photos/rssupport/5719743365,https://creativecommons.org/licenses/by/2.0/
