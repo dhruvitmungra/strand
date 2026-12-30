@@ -24,7 +24,10 @@ jobs:
           uv venv -q --python 3.12 /tmp/env
           uv pip install -q --python /tmp/env/bin/python \
             --extra-index-url https://download.pytorch.org/whl/cpu \
-            -r ml/teacher/requirements.txt pytest==9.2.0 playwright==1.66.1 nbconvert ipykernel
+            -r ml/teacher/requirements.txt pytest==9.2.0 playwright==1.66.1
+          # Kaggle runs the notebook in its own Python, apart from ours.
+          uv venv -q --python 3.13 /tmp/notebook
+          uv pip install -q --python /tmp/notebook/bin/python nbconvert ipykernel
           uv pip freeze --python /tmp/env/bin/python | grep -iE "torch|diffusers|transformers|numpy|opencv|hub"
           /tmp/env/bin/playwright install --with-deps --only-shell chromium
       - run: PYTHONPATH=ml:ml/tests /tmp/env/bin/python -m pytest -q ml/tests/test_teacher.py ml/tests/test_review_page.py
@@ -36,7 +39,7 @@ jobs:
         run: |
           ln -s "$PWD" /tmp/strand
           /tmp/env/bin/python ml/tests/tiny_klein.py /tmp/tiny
-          /tmp/env/bin/python -m nbconvert --execute --to markdown --stdout ml/teacher/phase1.ipynb | grep -v "data:image" | tail -50
+          /tmp/notebook/bin/python -m nbconvert --execute --to markdown --stdout ml/teacher/phase1.ipynb | grep -v "data:image" | tail -50
           test -s /tmp/out/phase1/review.html
 
   dataset:
@@ -52,7 +55,10 @@ jobs:
           uv venv -q --python 3.12 /tmp/env
           uv pip install -q --python /tmp/env/bin/python \
             --extra-index-url https://download.pytorch.org/whl/cpu \
-            -r ml/teacher/requirements-dataset.txt pytest==9.2.0 nbconvert ipykernel
+            -r ml/teacher/requirements-dataset.txt pytest==9.2.0
+          # Kaggle runs the notebook in its own Python, apart from ours.
+          uv venv -q --python 3.13 /tmp/notebook
+          uv pip install -q --python /tmp/notebook/bin/python nbconvert ipykernel
       - run: PYTHONPATH=ml:ml/tests /tmp/env/bin/python -m pytest -q ml/tests/test_dataset.py
       - name: Run the notebook itself
         if: ${{ !cancelled() }}
@@ -62,7 +68,7 @@ jobs:
         run: |
           ln -s "$PWD" /tmp/strand
           /tmp/env/bin/python ml/tests/tiny_klein.py /tmp/tiny
-          /tmp/env/bin/python -m nbconvert --execute --to markdown --stdout ml/teacher/buzz_dataset.ipynb | grep -v "data:image" | tail -50
+          /tmp/notebook/bin/python -m nbconvert --execute --to markdown --stdout ml/teacher/buzz_dataset.ipynb | grep -v "data:image" | tail -50
           test -s /tmp/out/buzz/review.html
 
   gpu-install:
